@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMEA Term Report Dashboard - Don Vicente Rama Memorial National High School</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Chart.js CDN for dynamic visual charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="blogger-smea-header">
+        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQV7XGJejvLEQgrN74escP7VoKGvZQi25L7A5c3DyeXUyA3JID6pSbLXcF4&s=10" alt="Don Vicente Rama Memorial National High School Logo" class="school-logo">
+        <div class="header-details">
+            <h1>Don Vicente Rama Memorial National High School</h1>
+            <div class="address">Macupa Street, Basak, Cebu City, Philippines 6000</div>
+            <div class="report-title">CONSOLIDATED SMEA TERM REPORT ON ASSESSMENT</div>
+            <div class="meta-info">Region VII | Division of Cebu City | Grade 12 | 1st Term, School Year 2026–2027</div>
+        </div>
+    </header>
+
+    <!-- Controls -->
+    <div class="filter-section">
+        <div class="filter-group">
+            <label for="clusterSelect">Subject Cluster Domain</label>
+            <select id="clusterSelect" onchange="handleClusterChange()">
+                <option value="ALL">All Domain Clusters</option>
+                <option value="Core">Core Subjects</option>
+                <option value="Applied">Applied & Contextualized Subjects</option>
+                <option value="Specialized">Specialized / Track-Specific Subjects</option>
+                <option value="ABM">Specialized Subjects - ABM</option>
+                <option value="TVL">Specialized Subjects - TVL</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="subjectSelect">Individual Subject</label>
+            <select id="subjectSelect" onchange="updateDashboard()">
+                <option value="ALL">All Subjects in Cluster</option>
+            </select>
+        </div>
+
+        <div class="print-btn-container">
+            <button class="btn-dev-status" id="devAuthBadge" onclick="toggleDeveloperSession()">
+                🔒 Developer Mode: Locked
+            </button>
+            <button class="btn-print" onclick="printFullReport()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                    <rect x="6" y="14" width="12" height="8"></rect>
+                </svg>
+                Print Full Subject Report
+            </button>
+        </div>
+    </div>
+
+    <!-- Informative Banner for Actual Number of Enrollees (Aligned to Developer Mode) -->
+    <div class="actual-enrollees-info" id="enrollees-container" onclick="handleEnrolleeClick()">
+        <span class="info-text" id="enrollees-label">🔒 Actual School Enrolment Official Record (Click to Unlock & Edit):</span>
+        <span class="info-number" id="enrollees-value">Actual Enrollees: 966 Students</span>
+    </div>
+
+    <!-- Summary Metrics -->
+    <div class="metrics-grid" id="metricsGrid">
+        <div class="metric-card clickable-card" onclick="handleSummaryCardClick()" title="Click to edit enrolment data">
+            <h3>TOTAL ENROLLED ✏️</h3>
+            <div class="value" id="mTotal">966</div>
+            <div class="subvalue" id="mGender">M: 0 | F: 0</div>
+        </div>
+        <div class="metric-card advancing">
+            <h3>Advancing (90-100)</h3>
+            <div class="value" id="mAdv">0</div>
+            <div class="subvalue" id="mAdvPct">0%</div>
+        </div>
+        <div class="metric-card benchmarking">
+            <h3>Benchmarking (80-89)</h3>
+            <div class="value" id="mBench">0</div>
+            <div class="subvalue" id="mBenchPct">0%</div>
+        </div>
+        <div class="metric-card connecting">
+            <h3>Connecting (75-79)</h3>
+            <div class="value" id="mConn">0</div>
+            <div class="subvalue" id="mConnPct">0%</div>
+        </div>
+        <div class="metric-card developing">
+            <h3>Developing (65-74)</h3>
+            <div class="value" id="mDev">0</div>
+            <div class="subvalue" id="mDevPct">0%</div>
+        </div>
+        <div class="metric-card emerging">
+            <h3>Emerging (0-64)</h3>
+            <div class="value" id="mEmg">0</div>
+            <div class="subvalue" id="mEmgPct">0%</div>
+        </div>
+    </div>
+
+    <!-- Visualizations -->
+    <div class="charts-grid">
+        <div class="chart-card">
+            <h2>Learner Performance Level Distribution</h2>
+            <div class="chart-container">
+                <canvas id="performanceChart"></canvas>
+            </div>
+        </div>
+        <div class="chart-card">
+            <h2>Gender Breakdown Across Levels</h2>
+            <div class="chart-container">
+                <canvas id="genderChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table Section -->
+    <div class="table-section">
+        <h2>
+            Subject Breakdown Data Table
+            <small style="font-size: 0.8rem; color: var(--text-muted); font-weight: normal;">
+                (Click any Enrolment cell in 'All Domains' view to edit M & F values)
+            </small>
+        </h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Learning Area</th>
+                    <th>Cluster</th>
+                    <th>Enrolment (Col C)</th>
+                    <th>Advancing (90-100)</th>
+                    <th>Benchmarking (80-89)</th>
+                    <th>Connecting (75-79)</th>
+                    <th>Developing (65-74)</th>
+                    <th>Emerging (0-64)</th>
+                </tr>
+            </thead>
+            <tbody id="dataTableBody">
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Developer Auth Modal -->
+    <div class="dev-modal-overlay" id="devAuthModal">
+        <div class="dev-modal">
+            <h3>🔒 Developer Authentication</h3>
+            <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">
+                Enter Developer Password to unlock Developer Mode and edit system data:
+            </p>
+            <input type="password" id="devPassInput" placeholder="Enter password...">
+            <div class="dev-modal-actions" style="margin-top:15px;">
+                <button class="dev-modal-btn dev-btn-cancel" onclick="closeDevAuthModal()">Cancel</button>
+                <button class="dev-modal-btn dev-btn-confirm" onclick="verifyDeveloperPassword()">Authenticate</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Developer Male/Female Edit Modal -->
+    <div class="dev-modal-overlay" id="devEditModal">
+        <div class="dev-modal">
+            <h3>✏️ Adjust Male & Female Enrolment</h3>
+            <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;" id="editingSubjectLabel">
+                Subject: -
+            </p>
+
+            <div class="input-row">
+                <div class="input-group">
+                    <label for="devMaleInput">Male (M:)</label>
+                    <input type="number" id="devMaleInput" min="0" value="0" oninput="calculateLiveTotal()">
+                </div>
+                <div class="input-group">
+                    <label for="devFemaleInput">Female (F:)</label>
+                    <input type="number" id="devFemaleInput" min="0" value="0" oninput="calculateLiveTotal()">
+                </div>
+            </div>
+
+            <div class="computed-preview">
+                Computed Total Enrolment: <span id="previewTotal">0</span>
+            </div>
+
+            <div class="dev-modal-actions">
+                <button class="dev-modal-btn dev-btn-cancel" onclick="closeDevEditModal()">Cancel</button>
+                <button class="dev-modal-btn dev-btn-confirm" onclick="applyEnrolmentUpdate()">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="blogger-smea-footer">
+        <p>Prepared by: Mhuddy T. Dagatan | Copyright 2026</p>
+    </footer>
+
+    <script>
+        // Store password hash/check internal setting
+        const DEV_PASS_REQUIRED = "P@55w0rd1234";
+        let isDeveloperAuthenticated = false;
+        let activeEditIndex = null;
+
+        const rawData = [
+           { id: "mil", name: "Media and Information Literacy", cluster: "Core", male: 472, female: 494, total: 966, advM: 182, advF: 292, advT: 474, benM: 176, benF: 189, benT: 365, conM: 111, conF: 41, conT: 152, devM: 1, devF: 1, devT: 2, emgM: 0, emgF: 0, emgT: 0 },
+            { id: "perdev", name: "Personal Development", cluster: "Core", male: 471, female: 479, total: 950, advM: 145, advF: 255, advT: 400, benM: 262, benF: 201, benT: 463, conM: 58, conF: 21, conT: 79, devM: 5, devF: 1, devT: 6, emgM: 0, emgF: 0, emgT: 0 },
+            { id: "hope3", name: "Health-Optimizing Physical Education 3", cluster: "Core", male: 234, female: 296, total: 530, advM: 169, advF: 230, advT: 399, benM: 66, benF: 70, benT: 136, conM: 18, conF: 0, conT: 18, devM: 3, devF: 0, devT: 3, emgM: 1, emgF: 0, emgT: 1 },
+            { id: "etech", name: "Empowerment Technologies", cluster: "Applied", male: 469, female: 480, total: 949, advM: 207, advF: 300, advT: 507, benM: 223, benF: 177, benT: 400, conM: 34, conF: 3, conT: 37, devM: 5, devF: 1, devT: 5, emgM: 1, emgF: 0, emgT: 1 },
+            { id: "fpl", name: "Filipino sa Piling Larang", cluster: "Applied", male: 87, female: 153, total: 240, advM: 54, advF: 96, advT: 150, benM: 25, benF: 53, benT: 78, conM: 6, conF: 3, conT: 8, devM: 0, devF: 2, devT: 2, emgM: 0, emgF: 0, emgT: 0 },
+            { id: "pr2", name: "Practical Research 2", cluster: "Applied", male: 362, female: 360, total: 722, advM: 91, advF: 137, advT: 228, benM: 229, benF: 194, benT: 423, conM: 40, conF: 26, conT: 66, devM: 1, devF: 0, devT: 1, emgM: 0, emgF: 1, emgT: 1 },
+            { id: "appeco", name: "Applied Economics", cluster: "ABM", male: 67, female: 86, total: 153, advM: 32, advF: 46, advT: 78, benM: 35, benF: 39, benT: 74, conM: 0, conF: 1, conT: 1, devM: 0, devF: 0, devT: 0, emgM: 0, emgF: 0, emgT: 0 },
+            { id: "busfin", name: "Business Finance", cluster: "ABM", male: 67, female: 86, total: 153, advM: 27, advF: 35, advT: 62, benM: 40, benF: 50, benT: 90, conM: 0, conF: 1, conT: 1, devM: 0, devF: 0, devT: 0, emgM: 0, emgF: 0, emgT: 0 },
+            { id: "bpp", name: "Bread and Pastry Production NC II", cluster: "TVL", male: 17, female: 19, total: 36, advM: 11, advF: 16, advT: 27, benM: 5, benF: 3, benT: 8, conM: 1, conF: 0, conT: 1, devM: 0, devF: 0, devT: 0, emgM: 0, emgF: 0, emgT: 0 },
+            { id: "fbs", name: "Food and Beverage Services NC II", cluster: "TVL", male: 18, female: 26, total: 44, advM: 6, advF: 7, advT: 13, benM: 11, benF: 19, benT: 30, conM: 1, conF: 0, conT: 1, devM: 0, devF: 0, devT: 0, emgM: 0, emgF: 0, emgT: 0 },
+            { id: "smaw", name: "Shielded Metal Arc Welding NC II", cluster: "TVL", male: 85, female: 0, total: 85, advM: 2, advF: 0, advT: 2, benM: 76, benF: 0, benT: 76, conM: 7, conF: 0, conT: 7, devM: 0, devF: 0, devT: 0, emgM: 0, emgF: 0, emgT: 0 },
+            { id: "anim", name: "Animation NC II", cluster: "TVL", male: 29, female: 2, total: 31, advM: 7, advF: 2, advT: 9, benM: 16, benF: 0, benT: 16, conM: 6, conF: 0, conT: 6, devM: 0, devF: 0, devT: 0, emgM: 0, emgF: 0, emgT: 0 },
+            { id: "gp1", name: "General Physics 1", cluster: "Specialized", male: 71, female: 79, total: 150, advM: 15, advF: 7, advT: 22, benM: 48, benF: 66, benT: 114, conM: 8, conF: 6, conT: 14, devM: 0, devF: 0, devT: 0, emgM: 0, emgF: 0, emgT: 0 },
+            { id: "gb1", name: "General Biology 1", cluster: "Specialized", male: 69, female: 75, total: 144, advM: 47, advF: 54, advT: 101, benM: 22, benF: 21, benT: 43, conM: 0, conF: 0, conT: 0, devM: 0, devF: 0, devT: 0, emgM: 0, emgF: 0, emgT: 0 },
+            { id: "cesc", name: "Community Engagement, Solidarity, and Citizenship", cluster: "Specialized", male: 72, female: 161, total: 233, advM: 29, advF: 68, advT: 97, benM: 42, benF: 88, benT: 130, conM: 1, conF: 5, conT: 6, devM: 0, devF: 0, devT: 0, emgM: 0, emgF: 0, emgT: 0 },
+            { id: "cw", name: "Creative Writing", cluster: "Specialized", male: 100, female: 175, total: 275, advM: 38, advF: 81, advT: 119, benM: 57, benF: 81, benT: 138, conM: 5, conF: 9, conT: 14, devM: 0, devF: 0, devT: 0, emgM: 0, emgF: 0, emgT: 0 },
+            { id: "appr", name: "Apprenticeship and Exploration in Arts Production", cluster: "Specialized", male: 17, female: 22, total: 39, advM: 9, advF: 19, advT: 28, benM: 7, benF: 3, benT: 10, conM: 1, conF: 0, conT: 1, devM: 0, devF: 0, devT: 0, emgM: 0, emgF: 0, emgT: 0 },
+            { id: "integ", name: "Integrating the Elements and Principles of Organization in the Arts", cluster: "Specialized", male: 17, female: 22, total: 39, advM: 10, advF: 16, advT: 26, benM: 6, benF: 6, benT: 12, conM: 1, conF: 0, conT: 1, devM: 0, devF: 0, devT: 0, emgM: 0, emgF: 0, emgT: 0 }
+        ];
+
+        let chartPerformance, chartGender;
+
+        window.onload = function() {
+            populateSubjectSelect();
+            initCharts();
+            updateDashboard();
+        };
+
+        // Developer-Aligned Actual Enrollees Interactive Logic
+        function handleEnrolleeClick() {
+            const container = document.getElementById("enrollees-container");
+            
+            // If already in edit/input mode, ignore secondary clicks
+            if (container.querySelector("input")) return;
+
+            // Step 1: Check Developer Password Authentication State
+            if (!isDeveloperAuthenticated) {
+                // If developer mode is locked, trigger authentication modal
+                openDevAuthModal();
+                return;
+            }
+
+            // Step 2: Active Editable State when Developer Password is Verified
+            const valueSpan = document.getElementById("enrollees-value");
+            const currentValue = valueSpan.textContent.trim();
+
+            const input = document.createElement("input");
+            input.type = "text";
+            input.value = currentValue;
+            input.style.width = "280px";
+
+            valueSpan.replaceWith(input);
+            input.focus();
+            input.select();
+
+            const saveValue = () => {
+                const newValue = input.value.trim() || currentValue;
+                const newSpan = document.createElement("span");
+                newSpan.id = "enrollees-value";
+                newSpan.className = "info-number";
+                newSpan.textContent = newValue;
+
+                input.replaceWith(newSpan);
+            };
+
+            input.addEventListener("blur", saveValue);
+            input.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") {
+                    saveValue();
+                }
+            });
+        }
+
+        function updateDeveloperUINavigation() {
+            const container = document.getElementById("enrollees-container");
+            const labelSpan = document.getElementById("enrollees-label");
+            const badge = document.getElementById('devAuthBadge');
+
+            if (isDeveloperAuthenticated) {
+                badge.classList.add('active');
+                badge.innerText = '🔓 Developer Mode: Unlocked';
+                container.classList.add('dev-unlocked');
+                labelSpan.textContent = "🔓 Actual School Enrolment Official Record (Editable Mode Active):";
+            } else {
+                badge.classList.remove('active');
+                badge.innerText = '🔒 Developer Mode: Locked';
+                container.classList.remove('dev-unlocked');
+                labelSpan.textContent = "🔒 Actual School Enrolment Official Record (Click to Unlock & Edit):";
+            }
+        }
+
+        function printFullReport() {
+            document.getElementById('clusterSelect').value = 'ALL';
+            populateSubjectSelect();
+            document.getElementById('subjectSelect').value = 'ALL';
+            updateDashboard();
+            
+            setTimeout(() => {
+                window.print();
+            }, 300);
+        }
+
+        function handleClusterChange() {
+            populateSubjectSelect();
+            updateDashboard();
+        }
+
+        function populateSubjectSelect() {
+            const cluster = document.getElementById('clusterSelect').value;
+            const subjectSelect = document.getElementById('subjectSelect');
+
+            subjectSelect.innerHTML = '<option value="ALL">All Subjects in Cluster</option>';
+
+            const filtered = cluster === "ALL" 
+                ? rawData 
+                : rawData.filter(d => d.cluster === cluster);
+
+            filtered.forEach(sub => {
+                const opt = document.createElement('option');
+                opt.value = sub.id;
+                opt.textContent = sub.name;
+                subjectSelect.appendChild(opt);
+            });
+        }
+
+        function getFilteredData() {
+            const cluster = document.getElementById('clusterSelect').value;
+            const subjectId = document.getElementById('subjectSelect').value;
+
+            return rawData.filter(d => {
+                const matchCluster = (cluster === "ALL" || d.cluster === cluster);
+                const matchSubject = (subjectId === "ALL" || d.id === subjectId);
+                return matchCluster && matchSubject;
+            });
+        }
+
+        function updateDashboard() {
+            const clusterVal = document.getElementById('clusterSelect').value;
+            const subjectVal = document.getElementById('subjectSelect').value;
+            const metricsGrid = document.getElementById('metricsGrid');
+
+            // Hide summary metric cards when "All Domain Clusters" AND "All Subjects in Cluster" are selected
+            if (clusterVal === "ALL" && subjectVal === "ALL") {
+                metricsGrid.style.display = "none";
+            } else {
+                metricsGrid.style.display = "grid";
+            }
+
+            const data = getFilteredData();
+
+            const totals = data.reduce((acc, curr) => {
+                acc.total += curr.total;
+                acc.male += curr.male;
+                acc.female += curr.female;
+                
+                acc.advT += curr.advT; acc.advM += curr.advM; acc.advF += curr.advF;
+                acc.benT += curr.benT; acc.benM += curr.benM; acc.benF += curr.benF;
+                acc.conT += curr.conT; acc.conM += curr.conM; acc.conF += curr.conF;
+                acc.devT += curr.devT; acc.devM += curr.devM; acc.devF += curr.devF;
+                acc.emgT += curr.emgT; acc.emgM += curr.emgM; acc.emgF += curr.emgF;
+                
+                return acc;
+            }, {
+                total: 0, male: 0, female: 0,
+                advT: 0, advM: 0, advF: 0,
+                benT: 0, benM: 0, benF: 0,
+                conT: 0, conM: 0, conF: 0,
+                devT: 0, devM: 0, devF: 0,
+                emgT: 0, emgM: 0, emgF: 0
+            });
+
+            const totalEnroledDisplay = totals.total;
+            const calcPct = (val) => totalEnroledDisplay > 0 ? ((val / totalEnroledDisplay) * 100).toFixed(1) + '%' : '0%';
+
+            document.getElementById('mTotal').innerText = totalEnroledDisplay.toLocaleString();
+            document.getElementById('mGender').innerText = `M: ${totals.male.toLocaleString()} | F: ${totals.female.toLocaleString()}`;
+
+            document.getElementById('mAdv').innerText = totals.advT.toLocaleString();
+            document.getElementById('mAdvPct').innerText = calcPct(totals.advT);
+
+            document.getElementById('mBench').innerText = totals.benT.toLocaleString();
+            document.getElementById('mBenchPct').innerText = calcPct(totals.benT);
+
+            document.getElementById('mConn').innerText = totals.conT.toLocaleString();
+            document.getElementById('mConnPct').innerText = calcPct(totals.conT);
+
+            document.getElementById('mDev').innerText = totals.devT.toLocaleString();
+            document.getElementById('mDevPct').innerText = calcPct(totals.devT);
+
+            document.getElementById('mEmg').innerText = totals.emgT.toLocaleString();
+            document.getElementById('mEmgPct').innerText = calcPct(totals.emgT);
+
+            updateCharts(totals);
+            updateTable(data);
+        }
+
+        function initCharts() {
+            const ctxPerf = document.getElementById('performanceChart').getContext('2d');
+            chartPerformance = new Chart(ctxPerf, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Advancing (90-100)', 'Benchmarking (80-89)', 'Connecting (75-79)', 'Developing (65-74)', 'Emerging (0-64)'],
+                    datasets: [{
+                        data: [0, 0, 0, 0, 0],
+                        backgroundColor: ['#2ba683', '#3182ce', '#dd6b20', '#e53e3e', '#718096']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right' } }
+                }
+            });
+
+            const ctxGender = document.getElementById('genderChart').getContext('2d');
+            chartGender = new Chart(ctxGender, {
+                type: 'bar',
+                data: {
+                    labels: ['Advancing', 'Benchmarking', 'Connecting', 'Developing', 'Emerging'],
+                    datasets: [
+                        { label: 'Male', data: [0, 0, 0, 0, 0], backgroundColor: '#3182ce' },
+                        { label: 'Female', data: [0, 0, 0, 0, 0], backgroundColor: '#d69e2e' }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { stacked: true },
+                        y: { stacked: true, beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function updateCharts(totals) {
+            chartPerformance.data.datasets[0].data = [
+                totals.advT, totals.benT, totals.conT, totals.devT, totals.emgT
+            ];
+            chartPerformance.update();
+
+            chartGender.data.datasets[0].data = [
+                totals.advM, totals.benM, totals.conM, totals.devM, totals.emgM
+            ];
+            chartGender.data.datasets[1].data = [
+                totals.advF, totals.benF, totals.conF, totals.devF, totals.emgF
+            ];
+            chartGender.update();
+        }
+
+        function updateTable(data) {
+            const tbody = document.getElementById('dataTableBody');
+            tbody.innerHTML = '';
+
+            data.forEach((row, idx) => {
+                const tr = document.createElement('tr');
+                const rawIdx = rawData.findIndex(r => r.id === row.id);
+                const isEditable = (rawIdx >= 0 && rawIdx < rawData.length);
+
+                tr.innerHTML = `
+                    <td style="text-align: left; font-weight: 600;">${row.name}</td>
+                    <td><span class="subject-tag">${row.cluster}</span></td>
+                    <td class="${isEditable ? 'editable-cell' : ''}" onclick="handleCellClick(${rawIdx})">
+                        <strong>${row.total}</strong> <br><small style="color: var(--text-muted)">(M:${row.male} | F:${row.female})</small>
+                    </td>
+                    <td><strong>${row.advT}</strong> <small>(${row.total > 0 ? ((row.advT/row.total)*100).toFixed(1) : 0}%)</small></td>
+                    <td><strong>${row.benT}</strong> <small>(${row.total > 0 ? ((row.benT/row.total)*100).toFixed(1) : 0}%)</small></td>
+                    <td><strong>${row.conT}</strong> <small>(${row.total > 0 ? ((row.conT/row.total)*100).toFixed(1) : 0}%)</small></td>
+                    <td><strong>${row.devT}</strong> <small>(${row.total > 0 ? ((row.devT/row.total)*100).toFixed(1) : 0}%)</small></td>
+                    <td><strong>${row.emgT}</strong> <small>(${row.total > 0 ? ((row.emgT/row.total)*100).toFixed(1) : 0}%)</small></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Developer Session & Modal Functions
+        function toggleDeveloperSession() {
+            if (isDeveloperAuthenticated) {
+                isDeveloperAuthenticated = false;
+                updateDeveloperUINavigation();
+                alert('Developer session locked.');
+            } else {
+                openDevAuthModal();
+            }
+        }
+
+        function handleCellClick(index) {
+            if (index < 0 || index >= rawData.length) return;
+
+            activeEditIndex = index;
+            if (!isDeveloperAuthenticated) {
+                openDevAuthModal();
+            } else {
+                openDevEditModal(index);
+            }
+        }
+
+        function handleSummaryCardClick() {
+            handleCellClick(0);
+        }
+
+        function openDevAuthModal() {
+            document.getElementById('devPassInput').value = '';
+            document.getElementById('devAuthModal').style.display = 'flex';
+            document.getElementById('devPassInput').focus();
+        }
+
+        function closeDevAuthModal() {
+            document.getElementById('devAuthModal').style.display = 'none';
+        }
+
+        function verifyDeveloperPassword() {
+            const enteredPass = document.getElementById('devPassInput').value;
+            if (enteredPass === DEV_PASS_REQUIRED) {
+                isDeveloperAuthenticated = true;
+                updateDeveloperUINavigation();
+                closeDevAuthModal();
+
+                if (activeEditIndex !== null) {
+                    openDevEditModal(activeEditIndex);
+                } else {
+                    alert('🔓 Developer authentication successful. Developer Mode is active for all editable fields, including Actual Enrollees.');
+                }
+            } else {
+                alert('❌ Invalid Developer Password. Access denied.');
+                document.getElementById('devPassInput').value = '';
+            }
+        }
+
+        function openDevEditModal(index) {
+            const target = rawData[index];
+            document.getElementById('editingSubjectLabel').innerText = `Subject (Row C${index + 2}): ${target.name}`;
+            document.getElementById('devMaleInput').value = target.male;
+            document.getElementById('devFemaleInput').value = target.female;
+            calculateLiveTotal();
+
+            document.getElementById('devEditModal').style.display = 'flex';
+            document.getElementById('devMaleInput').focus();
+        }
+
+        function calculateLiveTotal() {
+            const m = parseInt(document.getElementById('devMaleInput').value, 10) || 0;
+            const f = parseInt(document.getElementById('devFemaleInput').value, 10) || 0;
+            const total = m + f;
+            document.getElementById('previewTotal').innerText = total.toLocaleString();
+        }
+
+        function closeDevEditModal() {
+            document.getElementById('devEditModal').style.display = 'none';
+            activeEditIndex = null;
+        }
+
+        function applyEnrolmentUpdate() {
+            if (activeEditIndex === null) return;
+
+            const newMale = parseInt(document.getElementById('devMaleInput').value, 10);
+            const newFemale = parseInt(document.getElementById('devFemaleInput').value, 10);
+
+            if (isNaN(newMale) || newMale < 0 || isNaN(newFemale) || newFemale < 0) {
+                alert('Please enter valid positive numbers for Male and Female counts.');
+                return;
+            }
+
+            const target = rawData[activeEditIndex];
+            const newTotal = newMale + newFemale;
+
+            target.male = newMale;
+            target.female = newFemale;
+            target.total = newTotal;
+
+            closeDevEditModal();
+            updateDashboard();
+            alert(`Successfully updated Column C${activeEditIndex + 2} (${target.name}):\nMale: ${newMale} | Female: ${newFemale} | Total: ${newTotal}`);
+        }
+    </script>
+</body>
+</html>
